@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: science-minigolf
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: TEACHER_PASSWORD
+        sync: false
