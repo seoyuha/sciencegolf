@@ -46,6 +46,17 @@ main{padding:0 max(2.5vw,10px) 60px}
 .povtag .ic{width:20px;height:20px}.povtag span{font-size:13px;color:var(--sub);margin-left:4px}
 .povidle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Jua;font-size:17px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);background:rgba(40,80,30,.45);z-index:4}
 #povCourse.live .povidle{display:none}#povCourse:not(.live) .povtag{display:none}
+.povfs{position:absolute;right:10px;bottom:10px;z-index:6;width:40px;height:40px;border-radius:12px;border:3px solid var(--line);background:linear-gradient(#fff8e6,#f3dfb6);color:var(--ink);font-size:20px;cursor:pointer;box-shadow:0 3px 0 var(--line)}
+#povCourse:not(.live) .povfs{display:none}
+.povbar,.povmini{display:none}
+#povCourse:fullscreen{border:0;border-radius:0;box-shadow:none;aspect-ratio:auto;width:100vw;height:100vh;background:#000}
+#povCourse:fullscreen .povfs{display:none}
+#povCourse:fullscreen>.mini3d{display:none!important}  /* 전체화면에서는 큰 전체 코스를 대신 보여요 */
+#povCourse:fullscreen .povbar{display:flex;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:7;gap:10px;align-items:center;background:rgba(255,248,230,.92);border:3px solid var(--line);border-radius:999px;padding:8px 14px;box-shadow:0 4px 0 var(--line)}
+#povCourse:fullscreen .povbar .povname{min-width:160px;font-size:22px}#povCourse:fullscreen .povbar .pbtn{font-size:18px;min-height:44px}
+#povCourse:fullscreen .povmini{display:block;position:absolute;right:16px;top:16px;z-index:7;width:min(26vw,380px);aspect-ratio:16/9;border:4px solid var(--wood);border-radius:14px;overflow:hidden;background:#7cc96b;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+#povCourse:fullscreen .povmini canvas,#povCourse:fullscreen .povmini .gl3d{width:100%;height:100%;display:block}
+#povCourse:fullscreen .povtag{font-size:22px;padding:6px 18px;left:16px;top:16px}#povCourse:fullscreen .povtag .ic{width:26px;height:26px}#povCourse:fullscreen .povtag span{font-size:17px}
 #tTable tr[data-pid]{cursor:pointer}#tTable tr.pov td:nth-child(2){background:#ffe9a8;border-radius:8px;box-shadow:inset 0 0 0 2px #e6a800}
 .center{max-width:560px;margin:3vh auto}
 /* 버튼 */
@@ -569,7 +580,10 @@ header .who.pill{background:none!important;border-style:solid!important;border-w
           <p class="note" style="margin:4px 0 0">표에서 학생 이름을 누르면 그 학생만 계속 봐요.</p>
         </div>
       </div>
-      <div class="course" id="povCourse" style="border-width:4px;margin-top:10px"><canvas id="cvPov" width="1000" height="563"></canvas><div class="povtag" id="povTag"><img class="ic" src="img/ui3/info-ball.webp" alt="">👀 <b id="povTagN"></b><span id="povTagS"></span></div><div class="povidle" id="povIdle">게임이 시작되면 학생 시점이 여기에 나와요</div></div>
+      <div class="course" id="povCourse" style="border-width:4px;margin-top:10px"><canvas id="cvPov" width="1000" height="563"></canvas><div class="povtag" id="povTag"><img class="ic" src="img/ui3/info-ball.webp" alt="">👀 <b id="povTagN"></b><span id="povTagS"></span></div><div class="povidle" id="povIdle">게임이 시작되면 학생 시점이 여기에 나와요</div>
+        <button class="povfs" id="povFs" title="전체 화면으로 보기" aria-label="전체 화면">⛶</button>
+        <div class="povbar" id="povBar"><button class="pbtn" id="povL2" aria-label="이전 학생">◀</button><b class="povname" id="povN2">—</b><button class="pbtn" id="povR2" aria-label="다음 학생">▶</button><button class="pbtn" id="povAuto2">⏸ 자동</button><button class="pbtn" id="povExit">✕ 닫기</button></div>
+        <div class="povmini" id="povMini"><canvas id="cvTch2" width="1000" height="563"></canvas></div></div>
       <div class="ribbon purple" style="margin-top:12px">⭐ 게임 이벤트</div><ul class="ticker" id="tTicker"></ul></aside>
   </div>
 </section>
@@ -941,8 +955,8 @@ const povCands=()=>ST?ST.p.filter(q=>!q[4]).map(q=>q[0]):[];   // 아직 홀에 
 const pname=id=>{const p=ROOM&&ROOM.players.find(q=>q.id===id);return p?p.n:''};
 function povNext(dir){const L=povCands();if(!L.length){povId=null;return}let i=L.indexOf(povId);povId=i<0?L[0]:L[(i+dir+L.length)%L.length];povAt=performance.now()}
 function povSetPin(id){povPin=id;if(id!=null){povId=id;povAuto=false}else povAuto=true;povAt=performance.now();povUI()}
-function povUI(){const a=$('#povAuto');a.textContent=povAuto?'⏸ 자동':'▶ 자동';a.classList.toggle('on',povAuto);
- const nm=povId!=null?pname(povId):'—';$('#povN').textContent=nm+(povPin!=null&&povPin===povId?' 📌':'');$('#povTagN').textContent=nm;
+function povUI(){for(const id of['#povAuto','#povAuto2']){const a=$(id);a.textContent=povAuto?'⏸ 자동':'▶ 자동';a.classList.toggle('on',povAuto)}
+ const nm=povId!=null?pname(povId):'—';$('#povN').textContent=$('#povN2').textContent=nm+(povPin!=null&&povPin===povId?' 📌':'');$('#povTagN').textContent=nm;
  document.querySelectorAll('#tTable tr[data-pid]').forEach(tr=>tr.classList.toggle('pov',+tr.dataset.pid===povId))}
 function povDraw(){const host=$('#povCourse'),live=use3d()&&ST&&ROOM&&ROOM.phase!=='lobby'&&ST.ph!=='end';host.classList.toggle('live',!!live);if(!live){if(povId!=null){povId=null;povUI()}return}
  const L=povCands(),now=performance.now(),sec=+$('#povSec').value*1000;
@@ -951,11 +965,16 @@ function povDraw(){const host=$('#povCourse'),live=use3d()&&ST&&ROOM&&ROOM.phase
  else if(povId==null||!L.includes(povId)||(povAuto&&now-povAt>sec))povNext(1);
  if(!L.length){povId=null}
  const was=$('#povN').textContent;povUI();
- if(povId!=null){drawAny($('#cvPov'),false,'follow',povId);const p=ROOM.players.find(q=>q.id===povId);$('#povTagS').textContent=p?`타수 ${p.s} · ${esc(p.hr||p.st)}`:''}
+ if(povId!=null){drawAny($('#cvPov'),false,'follow',povId);if(document.fullscreenElement===$('#povCourse'))drawAny($('#cvTch2'),true,'teacher');const p=ROOM.players.find(q=>q.id===povId);$('#povTagS').textContent=p?`타수 ${p.s} · ${esc(p.hr||p.st)}`:''}
  else $('#povTagS').textContent=''}
 $('#povL').onclick=()=>{povPin=null;povNext(-1);povUI()};$('#povR').onclick=()=>{povPin=null;povNext(1);povUI()};
 $('#povAuto').onclick=()=>{povAuto=!povAuto;if(povAuto)povPin=null;povAt=performance.now();povUI()};
 $('#povSec').onchange=()=>{povAt=performance.now()};
+$('#povL2').onclick=$('#povL').onclick;$('#povR2').onclick=$('#povR').onclick;$('#povAuto2').onclick=$('#povAuto').onclick;
+const povFsOn=()=>document.fullscreenElement===$('#povCourse');
+$('#povFs').onclick=()=>{const el=$('#povCourse');if(el.requestFullscreen)el.requestFullscreen().catch(()=>{})};
+$('#povExit').onclick=()=>{if(document.exitFullscreen)document.exitFullscreen().catch(()=>{})};
+document.addEventListener('keydown',e=>{if(!povFsOn())return;if(e.key==='ArrowLeft')$('#povL').onclick();else if(e.key==='ArrowRight')$('#povR').onclick();else if(e.key===' '){e.preventDefault();$('#povAuto').onclick()}});
 
 /* ---------- 교사 ---------- */
 $('#sUnit').innerHTML='<option value="0">전 단원 섞기</option>'+UNITS.map((u,i)=>`<option value="${i+1}">${u}</option>`).join('');
